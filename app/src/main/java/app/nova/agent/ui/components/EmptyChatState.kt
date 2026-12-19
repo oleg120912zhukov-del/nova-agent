@@ -3,10 +3,9 @@ package app.nova.agent.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +31,7 @@ private val suggestions = listOf(
     "Помоги составить план на день",
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EmptyChatState(
     onSuggestion: (String) -> Unit,
@@ -69,12 +68,16 @@ fun EmptyChatState(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        Column(
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            suggestions.forEach { text ->
-                SuggestionChip(onClick = { onSuggestion(text) }, label = { Text(text) })
+            suggestions.forEach { suggestion ->
+                SuggestionChip(
+                    onClick = { onSuggestion(suggestion) },
+                    label = { Text(suggestion) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
