@@ -31,7 +31,10 @@ import app.nova.agent.ui.components.NovaTopBar
 import app.nova.agent.ui.components.TypingIndicator
 
 @Composable
-fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
+fun ChatScreen(
+    onOpenSettings: () -> Unit,
+    viewModel: ChatViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val listState = rememberLazyListState()
@@ -60,6 +63,7 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
                     viewModel.newChat()
                     input = ""
                 },
+                onSettings = onOpenSettings,
             )
         },
         bottomBar = {

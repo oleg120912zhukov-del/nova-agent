@@ -19,9 +19,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 enum class ModelChoice(val title: String, val subtitle: String) {
-    Local("Локальная", "Работает на телефоне, офлайн, без лимитов"),
-    Gemini("Gemini", "Облако, нужен бесплатный ключ"),
+    Local("Локальная", "Скоро: на телефоне, офлайн, без лимитов"),
+    Gemini("Gemini", "Облако Google, нужен бесплатный ключ"),
     Groq("Groq", "Облако, очень быстрая, нужен бесплатный ключ"),
+    OpenRouter("OpenRouter", "Облако, много бесплатных моделей, нужен ключ"),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
