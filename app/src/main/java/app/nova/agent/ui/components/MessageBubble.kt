@@ -1,5 +1,8 @@
 package app.nova.agent.ui.components
 
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,12 +14,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import app.nova.agent.ui.chat.ChatMessage
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MessageBubble(message: ChatMessage, modifier: Modifier = Modifier) {
     val isUser = message.fromUser
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val haptics = LocalHapticFeedback.current
+
     val shape = if (isUser) {
         RoundedCornerShape(24.dp, 24.dp, 6.dp, 24.dp)
     } else {
@@ -41,7 +55,17 @@ fun MessageBubble(message: ChatMessage, modifier: Modifier = Modifier) {
             shape = shape,
             color = container,
             contentColor = content,
-            modifier = Modifier.widthIn(max = 320.dp),
+            modifier = Modifier
+                .widthIn(max = 320.dp)
+                .clip(shape)
+                .combinedClickable(
+                    onClick = {},
+                    onLongClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        clipboard.setText(AnnotatedString(message.text))
+                        Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
+                    },
+                ),
         ) {
             Text(
                 text = message.text,

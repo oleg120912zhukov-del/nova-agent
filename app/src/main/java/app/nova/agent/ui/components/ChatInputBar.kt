@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -26,7 +27,9 @@ import androidx.compose.ui.unit.dp
 fun ChatInputBar(
     text: String,
     onTextChange: (String) -> Unit,
+    isGenerating: Boolean,
     onSend: () -> Unit,
+    onStop: () -> Unit,
     onMic: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -55,12 +58,14 @@ fun ChatInputBar(
                 ),
             )
             Row(modifier = Modifier.padding(end = 6.dp, bottom = 6.dp)) {
-                if (text.isBlank()) {
-                    FilledTonalIconButton(onClick = onMic) {
+                when {
+                    isGenerating -> FilledIconButton(onClick = onStop) {
+                        Icon(Icons.Filled.Stop, contentDescription = "Остановить")
+                    }
+                    text.isBlank() -> FilledTonalIconButton(onClick = onMic) {
                         Icon(Icons.Filled.Mic, contentDescription = "Голосовой ввод")
                     }
-                } else {
-                    FilledIconButton(onClick = onSend) {
+                    else -> FilledIconButton(onClick = onSend) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Отправить")
                     }
                 }

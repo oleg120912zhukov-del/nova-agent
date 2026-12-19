@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -20,13 +22,18 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun NovaTopBar(
     modelName: String,
+    newChatEnabled: Boolean,
     onModelClick: () -> Unit,
+    onNewChat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     TopAppBar(
         modifier = modifier,
         title = { Text("Нова", style = MaterialTheme.typography.headlineSmall) },
         actions = {
+            IconButton(onClick = onNewChat, enabled = newChatEnabled) {
+                Icon(Icons.Filled.Add, contentDescription = "Новый чат")
+            }
             FilledTonalButton(
                 onClick = onModelClick,
                 contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
