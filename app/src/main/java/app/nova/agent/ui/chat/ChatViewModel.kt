@@ -1,6 +1,7 @@
 package app.nova.agent.ui.chat
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.nova.agent.agent.AgentMessage
@@ -45,12 +46,20 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            val chats = repo.chats()
-            _state.update { it.copy(chats = chats) }
-            val last = chats.firstOrNull()
-            val s = _state.value
-            if (last != null && s.currentChatId == null && s.messages.isEmpty() && !s.isGenerating) {
-                loadChat(last.id)
+            try {
+                val chats = repo.chats()
+                _state.update { it.copy(chats = chats) }
+                val last = chats.firstOrNull()
+                val s = _state.value
+                if (last != null && s.currentChatId == null && s.messages.isEmpty() && !s.isGenerating) {
+                    loadChat(last.id)
+                }
+            } catch (e: Exception) {
+                // A broken/unavailable history database must never prevent the chat UI from opening.
+                Log.e("NovaAgent", "Unable to restore chat history; starting with an empty chat", e)
+                _state.update {
+                    it.copy(chats = emptyList(), messages = emptyList(), currentChatId = null)
+                }
             }
         }
     }
@@ -113,7 +122,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                     _state.update { it.copy(isThinking = false, isGenerating = false) }
-                    refreshChats()
+                    runCatching { refreshChats() }
+                        .onFailure { Log.e("NovaAgent", "Unable to refresh chat list", it) }
                 }
             }
         }
@@ -137,14 +147,24 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openChat(id: Long) {
         job?.cancel()
-        viewModelScope.launch { loadChat(id) }
+        viewModelScope.launch {
+            try {
+                loadChat(id)
+            } catch (e: Exception) {
+                Log.e("NovaAgent", "Unable to open chat $id", e)
+            }
+        }
     }
 
     fun deleteChat(id: Long) {
         if (_state.value.currentChatId == id) newChat()
         viewModelScope.launch {
-            repo.deleteChat(id)
-            refreshChats()
+            try {
+                repo.deleteChat(id)
+                refreshChats()
+            } catch (e: Exception) {
+                Log.e("NovaAgent", "Unable to delete chat $id", e)
+            }
         }
     }
 
