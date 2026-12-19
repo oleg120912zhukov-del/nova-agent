@@ -19,23 +19,29 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import app.nova.agent.llm.LocalModel
 import app.nova.agent.llm.SettingsStore
 import app.nova.agent.llm.checkProvider
 import app.nova.agent.ui.components.ModelChoice
@@ -46,11 +52,8 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val store = remember { SettingsStore(context) }
-
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding(),
+        modifier = Modifier.fillMaxSize().imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
@@ -60,47 +63,28 @@ fun SettingsScreen(onBack: () -> Unit) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            LocalModelCard(store)
             Text(
-                text = "Вставьте бесплатные ключи хотя бы от одного сервиса. " +
+                text = "Облачные модели: вставьте бесплатные ключи хотя бы от одного сервиса. " +
                     "Ключи хранятся только на этом телефоне в зашифрованном виде.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            ProviderCard(
-                title = "Gemini (Google)",
-                hint = "Ключ: aistudio.google.com, кнопка Get API key.",
-                choice = ModelChoice.Gemini,
-                store = store,
-            )
-            ProviderCard(
-                title = "Groq",
-                hint = "Ключ: console.groq.com, раздел API Keys.",
-                choice = ModelChoice.Groq,
-                store = store,
-            )
-            ProviderCard(
-                title = "OpenRouter",
-                hint = "Ключ: openrouter.ai, раздел Keys. Бесплатные модели помечены :free.",
-                choice = ModelChoice.OpenRouter,
-                store = store,
-            )
+            ProviderCard("Gemini (Google)", "Ключ: aistudio.google.com, кнопка Get API key.", ModelChoice.Gemini, store)
+            ProviderCard("Groq", "Ключ: console.groq.com, раздел API Keys.", ModelChoice.Groq, store)
+            ProviderCard("OpenRouter", "Ключ: openrouter.ai, раздел Keys. Бесплатные модели помечены :free.", ModelChoice.OpenRouter, store)
             Text(
                 text = "Важно: на бесплатных тарифах сервисы могут использовать ваши запросы " +
-                    "для улучшения своих продуктов. Не отправляйте им личные данные и пароли.",
+                    "для улучшения своих продуктов. Не отправляйте им личные данные и пароли. " +
+                    "Локальная модель ничего никуда не отправляет.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -109,36 +93,110 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 }
 
+private fun mb(bytes: Long): Long = bytes / 1_048_576
+
 @Composable
-private fun ProviderCard(
-    title: String,
-    hint: String,
-    choice: ModelChoice,
-    store: SettingsStore,
-) {
+private fun LocalModelCard(store: SettingsStore) {
+    val context = LocalContext.current
+    val state by LocalModel.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    var url by remember { mutableStateOf(store.localModelUrl()) }
+    var auto by remember { mutableStateOf(store.autoFallback()) }
+    LaunchedEffect(Unit) { LocalModel.refresh(context) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Локальная модель (офлайн)", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Работает на телефоне без интернета и без лимитов. Скачивается один раз " +
+                    "(около 0,6 ГБ): лучше по Wi-Fi и при открытом приложении. Модель небольшая " +
+                    "и отвечает проще облачных.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            when {
+                state.downloading -> {
+                    if (state.total > 0) {
+                        LinearProgressIndicator(
+                            progress = { (state.done.toFloat() / state.total).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text("${mb(state.done)} из ${mb(state.total)} МБ")
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text("Скачано ${mb(state.done)} МБ")
+                    }
+                    OutlinedButton(onClick = { LocalModel.cancel() }) { Text("Пауза") }
+                }
+                state.ready -> {
+                    Text("✅ Модель скачана (${mb(LocalModel.sizeBytes(context))} МБ)")
+                    OutlinedButton(onClick = { scope.launch { LocalModel.delete(context) } }) {
+                        Text("Удалить модель")
+                    }
+                }
+                else -> {
+                    Button(onClick = {
+                        store.setLocalModelUrl(url)
+                        LocalModel.start(context, store.localModelUrl())
+                    }) {
+                        Text(if (LocalModel.hasPartial(context)) "Докачать" else "Скачать")
+                    }
+                }
+            }
+            state.error?.let {
+                Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            }
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                label = { Text("Ссылка на модель (.litertlm)") },
+                supportingText = { Text("Менять только если знаете, что делаете") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Switch(
+                    checked = auto,
+                    onCheckedChange = {
+                        auto = it
+                        store.setAutoFallback(it)
+                    },
+                )
+                Text(
+                    "Если облако не отвечает, отвечать локальной моделью",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProviderCard(title: String, hint: String, choice: ModelChoice, store: SettingsStore) {
     val initial = remember { store.config(choice) }
     var key by remember { mutableStateOf(initial.key) }
     var model by remember { mutableStateOf(initial.model) }
     var status by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge)
-            Text(
-                hint,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it },
@@ -158,9 +216,7 @@ private fun ProviderCard(
                 Button(onClick = {
                     store.save(choice, key, model)
                     status = "Сохранено"
-                }) {
-                    Text("Сохранить")
-                }
+                }) { Text("Сохранить") }
                 OutlinedButton(
                     enabled = !checking && key.isNotBlank(),
                     onClick = {
@@ -172,13 +228,9 @@ private fun ProviderCard(
                             checking = false
                         }
                     },
-                ) {
-                    Text("Проверить")
-                }
+                ) { Text("Проверить") }
             }
-            status?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium)
-            }
+            status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }

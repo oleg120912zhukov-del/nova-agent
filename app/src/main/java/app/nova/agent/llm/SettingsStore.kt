@@ -8,9 +8,7 @@ import app.nova.agent.ui.components.ModelChoice
 
 data class ProviderConfig(val key: String, val model: String)
 
-/** Хранит ключи API в зашифрованном виде, только на этом телефоне. */
 class SettingsStore(context: Context) {
-
     private val prefs: SharedPreferences = createPrefs(context.applicationContext)
 
     fun config(choice: ModelChoice): ProviderConfig = ProviderConfig(
@@ -34,9 +32,20 @@ class SettingsStore(context: Context) {
         prefs.edit().putString("selected_model", choice.name).apply()
     }
 
+    fun localModelUrl(): String =
+        prefs.getString("local_model_url", null)?.takeIf { it.isNotBlank() } ?: LocalModel.DEFAULT_URL
+
+    fun setLocalModelUrl(url: String) {
+        prefs.edit().putString("local_model_url", url.trim()).apply()
+    }
+
+    fun autoFallback(): Boolean = prefs.getBoolean("auto_fallback", true)
+
+    fun setAutoFallback(enabled: Boolean) {
+        prefs.edit().putBoolean("auto_fallback", enabled).apply()
+    }
+
     companion object {
-        // Названия бесплатных моделей меняются: их можно поправить в настройках,
-        // кнопка «Проверить» подскажет, что доступно сейчас.
         fun defaultModel(choice: ModelChoice): String = when (choice) {
             ModelChoice.Gemini -> "gemini-3.5-flash-lite"
             ModelChoice.Groq -> "llama-3.3-70b-versatile"
@@ -45,9 +54,7 @@ class SettingsStore(context: Context) {
         }
 
         private fun createPrefs(context: Context): SharedPreferences = try {
-            val masterKey = MasterKey.Builder(context)
-                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                .build()
+            val masterKey = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
             EncryptedSharedPreferences.create(
                 context,
                 "nova_secure_prefs",
@@ -56,7 +63,6 @@ class SettingsStore(context: Context) {
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
             )
         } catch (e: Exception) {
-            // Запасной вариант, если шифрование на устройстве недоступно.
             context.getSharedPreferences("nova_prefs_fallback", Context.MODE_PRIVATE)
         }
     }

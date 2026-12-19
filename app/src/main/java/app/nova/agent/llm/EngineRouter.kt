@@ -1,29 +1,25 @@
 package app.nova.agent.llm
 
+import android.content.Context
 import app.nova.agent.agent.AgentEngine
 import app.nova.agent.agent.AgentMessage
 import app.nova.agent.ui.components.ModelChoice
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 private const val GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 private const val OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+private const val FALLBACK_NOTICE = "⚡ Облако недоступно, отвечает локальная модель.\n\n"
 
-/**
- * Выбирает движок по выбранной модели.
- * На этапе 6б сюда добавится локальная модель и автопереключение на неё при сбоях облака.
- */
-class EngineRouter(private val store: SettingsStore) {
-
+class EngineRouter(
+    private val appContext: Context,
+    private val store: SettingsStore,
+) {
     fun reply(history: List<AgentMessage>, choice: ModelChoice): Flow<String> {
-        if (choice == ModelChoice.Local) {
-            return flow {
-                throw LlmException(
-                    "Локальная модель появится на следующем шаге. Пока выберите Gemini, " +
-                        "Groq или OpenRouter и добавьте бесплатный ключ (шестерёнка вверху).",
-                )
-            }
-        }
+        val prepared = prepareHistory(history)
+        if (choice == ModelChoice.Local) return local(prepared)
 
         val config = store.config(choice)
         if (config.key.isBlank()) {
@@ -35,17 +31,46 @@ class EngineRouter(private val store: SettingsStore) {
             }
         }
 
-        val prepared = prepareHistory(history)
         val engine: AgentEngine = when (choice) {
             ModelChoice.Gemini -> GeminiEngine(config.key, config.model)
             ModelChoice.Groq -> OpenAiCompatEngine(GROQ_URL, config.key, config.model)
             ModelChoice.OpenRouter -> OpenAiCompatEngine(OPENROUTER_URL, config.key, config.model)
             ModelChoice.Local -> throw IllegalStateException("unreachable")
         }
-        return engine.reply(prepared)
+        val cloud = engine.reply(prepared)
+        if (!store.autoFallback() || !LocalModel.isReady(appContext)) return cloud
+
+        return flow {
+            var emitted = false
+            try {
+                cloud.collect {
+                    emitted = true
+                    emit(it)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (emitted || !isFallbackable(e)) throw e
+                LocalLlm.reply(appContext, prepared).collect { emit(FALLBACK_NOTICE + it) }
+            }
+        }
     }
 
-    /** Последние 20 сообщений, соседние реплики одного автора склеены, начинается с пользователя. */
+    private fun local(history: List<AgentMessage>): Flow<String> {
+        if (!LocalModel.isReady(appContext)) {
+            return flow {
+                throw LlmException(
+                    "Локальная модель не скачана. Откройте настройки (шестерёнка вверху), " +
+                        "раздел «Локальная модель», и нажмите «Скачать» (около 0,6 ГБ).",
+                )
+            }
+        }
+        return LocalLlm.reply(appContext, history)
+    }
+
+    private fun isFallbackable(e: Exception): Boolean =
+        (e is LlmHttpException && (e.code == 429 || e.code >= 500)) || e is IOException
+
     private fun prepareHistory(history: List<AgentMessage>): List<AgentMessage> {
         val merged = mutableListOf<AgentMessage>()
         for (m in history.takeLast(20)) {
