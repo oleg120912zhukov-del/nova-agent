@@ -38,7 +38,7 @@ object LocalLlm {
             val conversation = try {
                 eng.createConversation(
                     ConversationConfig(
-                        systemInstruction = Contents.of(SYSTEM_PROMPT),
+                        systemInstruction = Contents.of(systemPrompt()),
                         initialMessages = initial,
                         samplerConfig = sampler,
                         thinkingConfig = ThinkingConfig(enableThinking = false),
@@ -47,7 +47,7 @@ object LocalLlm {
             } catch (e: Exception) {
                 eng.createConversation(
                     ConversationConfig(
-                        systemInstruction = Contents.of(SYSTEM_PROMPT),
+                        systemInstruction = Contents.of(systemPrompt()),
                         initialMessages = initial,
                         samplerConfig = sampler,
                     ),

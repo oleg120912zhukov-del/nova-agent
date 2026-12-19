@@ -45,6 +45,12 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean("auto_fallback", enabled).apply()
     }
 
+    fun customInstructions(): String = prefs.getString("custom_instructions", "").orEmpty()
+
+    fun setCustomInstructions(text: String) {
+        prefs.edit().putString("custom_instructions", text.trim().take(1000)).apply()
+    }
+
     companion object {
         fun defaultModel(choice: ModelChoice): String = when (choice) {
             ModelChoice.Gemini -> "gemini-3.5-flash-lite"

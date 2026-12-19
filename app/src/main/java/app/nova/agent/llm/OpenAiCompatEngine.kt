@@ -19,7 +19,7 @@ class OpenAiCompatEngine(
 
     override fun reply(history: List<AgentMessage>): Flow<String> {
         val messages = JSONArray()
-        messages.put(JSONObject().put("role", "system").put("content", SYSTEM_PROMPT))
+        messages.put(JSONObject().put("role", "system").put("content", systemPrompt()))
         history.forEach { m ->
             messages.put(
                 JSONObject()

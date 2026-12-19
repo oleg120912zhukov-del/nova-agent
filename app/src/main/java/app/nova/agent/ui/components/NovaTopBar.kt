@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 fun NovaTopBar(
     modelName: String,
     newChatEnabled: Boolean,
+    onMenu: () -> Unit,
     onModelClick: () -> Unit,
     onNewChat: () -> Unit,
     onSettings: () -> Unit,
@@ -31,7 +33,12 @@ fun NovaTopBar(
 ) {
     TopAppBar(
         modifier = modifier,
-        title = { Text("Нова", style = MaterialTheme.typography.headlineSmall) },
+        navigationIcon = {
+            IconButton(onClick = onMenu) {
+                Icon(Icons.Filled.Menu, contentDescription = "Список чатов")
+            }
+        },
+        title = { Text("Нова", style = MaterialTheme.typography.titleLarge) },
         actions = {
             IconButton(onClick = onNewChat, enabled = newChatEnabled) {
                 Icon(Icons.Filled.Add, contentDescription = "Новый чат")

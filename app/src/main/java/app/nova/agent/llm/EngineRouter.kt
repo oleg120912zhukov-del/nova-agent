@@ -18,6 +18,7 @@ class EngineRouter(
     private val store: SettingsStore,
 ) {
     fun reply(history: List<AgentMessage>, choice: ModelChoice): Flow<String> {
+        activeInstructions = store.customInstructions()
         val prepared = prepareHistory(history)
         if (choice == ModelChoice.Local) return local(prepared)
 

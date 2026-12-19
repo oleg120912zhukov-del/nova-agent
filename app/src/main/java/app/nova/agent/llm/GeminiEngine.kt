@@ -27,7 +27,7 @@ class GeminiEngine(
         val body = JSONObject()
             .put(
                 "systemInstruction",
-                JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_PROMPT))),
+                JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt()))),
             )
             .put("contents", contents)
             .toString()

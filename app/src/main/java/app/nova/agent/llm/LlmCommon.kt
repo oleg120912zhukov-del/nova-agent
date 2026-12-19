@@ -110,3 +110,15 @@ internal fun sseLines(url: String, headers: Map<String, String>, body: String): 
 
         awaitClose { conn.disconnect() }
     }
+
+/** Пожелания пользователя («Обо мне»), добавляются к системной инструкции. */
+@Volatile
+var activeInstructions: String = ""
+
+fun systemPrompt(): String =
+    if (activeInstructions.isBlank()) {
+        SYSTEM_PROMPT
+    } else {
+        SYSTEM_PROMPT + "\n\nДополнительные сведения о пользователе и его пожелания:\n" +
+            activeInstructions.trim()
+    }

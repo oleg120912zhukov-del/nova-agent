@@ -72,6 +72,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LocalModelCard(store)
+            PersonalCard(store)
             Text(
                 text = "Облачные модели: вставьте бесплатные ключи хотя бы от одного сервиса. " +
                     "Ключи хранятся только на этом телефоне в зашифрованном виде.",
