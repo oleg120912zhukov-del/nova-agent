@@ -25,7 +25,7 @@ class SettingsStore(context: Context) {
 
     fun selectedModel(): ModelChoice {
         val name = prefs.getString("selected_model", null)
-        return ModelChoice.values().firstOrNull { it.name == name } ?: ModelChoice.Gemini
+        return ModelChoice.values().firstOrNull { it.name == name } ?: ModelChoice.Groq
     }
 
     fun setSelectedModel(choice: ModelChoice) {
@@ -53,9 +53,9 @@ class SettingsStore(context: Context) {
 
     companion object {
         fun defaultModel(choice: ModelChoice): String = when (choice) {
-            ModelChoice.Gemini -> "gemini-3.5-flash-lite"
+            ModelChoice.Gemini -> "gemini-2.0-flash"
             ModelChoice.Groq -> "llama-3.3-70b-versatile"
-            ModelChoice.OpenRouter -> "meta-llama/llama-3.3-70b-instruct:free"
+            ModelChoice.GigaChat -> "GigaChat"
             ModelChoice.Local -> ""
         }
 
