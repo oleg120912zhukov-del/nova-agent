@@ -13,6 +13,8 @@ suspend fun checkProvider(choice: ModelChoice, key: String, model: String): Stri
             val ids = fetchModelIds(choice, key)
             val wanted = model.removePrefix("models/")
             when {
+                ids.isEmpty() && choice == ModelChoice.GigaChat ->
+                    "✅ Ключ принят (GigaChat OAuth прошёл). Модель будет «${wanted.ifBlank { "GigaChat" }}»."
                 ids.isEmpty() -> "Ключ принят (список моделей недоступен или пуст)."
                 wanted in ids -> "✅ Ключ работает, модель «$wanted» доступна."
                 else -> {
@@ -49,10 +51,9 @@ private fun fetchModelIds(choice: ModelChoice, key: String): List<String> = when
     }
     ModelChoice.Groq -> openAiIds("https://api.groq.com/openai/v1/models", key)
     ModelChoice.GigaChat -> {
-        // GigaChat часто требует OAuth-токен; при прямом Authorization key
-        // проверка может не вернуть список — в этом случае считаем ключ принятым.
+        val token = GigaChatEngine.obtainAccessToken(key.trim())
         try {
-            openAiIds("https://gigachat.devices.sberbank.ru/api/v1/models", key)
+            openAiIds("https://gigachat.devices.sberbank.ru/api/v1/models", token)
         } catch (_: Exception) {
             emptyList()
         }
