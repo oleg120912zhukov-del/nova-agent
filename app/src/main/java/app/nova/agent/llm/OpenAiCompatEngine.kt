@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.scan
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Движок для любого API формата OpenAI (Groq, OpenRouter и др.). */
+/** Движок для любого API формата OpenAI (Groq и совместимые). */
 class OpenAiCompatEngine(
     private val url: String,
     private val apiKey: String,
