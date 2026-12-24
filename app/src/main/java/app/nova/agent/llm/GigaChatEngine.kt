@@ -7,10 +7,9 @@ import java.net.URL
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.emitAll
-import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -45,7 +44,6 @@ class GigaChatEngine(
             conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
             conn.setRequestProperty("Accept", "application/json")
             conn.setRequestProperty("RqUID", UUID.randomUUID().toString())
-            // Ключ из Studio уже в Base64 (client_id:client_secret) или как Bearer-ready.
             val authHeader = if (authKey.startsWith("Basic ", ignoreCase = true)) {
                 authKey
             } else {
