@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 private const val GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-private const val OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+private const val GIGACHAT_URL = "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
 private const val FALLBACK_NOTICE = "⚡ Облако недоступно, отвечает локальная модель.\n\n"
 
 class EngineRouter(
@@ -35,7 +35,7 @@ class EngineRouter(
         val engine: AgentEngine = when (choice) {
             ModelChoice.Gemini -> GeminiEngine(config.key, config.model)
             ModelChoice.Groq -> OpenAiCompatEngine(GROQ_URL, config.key, config.model)
-            ModelChoice.OpenRouter -> OpenAiCompatEngine(OPENROUTER_URL, config.key, config.model)
+            ModelChoice.GigaChat -> OpenAiCompatEngine(GIGACHAT_URL, config.key, config.model)
             ModelChoice.Local -> throw IllegalStateException("unreachable")
         }
         val cloud = engine.reply(prepared)
