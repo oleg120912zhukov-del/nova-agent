@@ -20,9 +20,9 @@ import androidx.compose.ui.unit.dp
 
 enum class ModelChoice(val title: String, val subtitle: String) {
     Local("Локальная", "На телефоне, офлайн, без лимитов (нужно скачать модель)"),
-    Gemini("Gemini", "Облако Google, нужен бесплатный ключ"),
-    Groq("Groq", "Облако, очень быстрая, нужен бесплатный ключ"),
-    OpenRouter("OpenRouter", "Облако, много бесплатных моделей, нужен ключ"),
+    Groq("Groq", "Основная быстрая модель · бесплатный ключ"),
+    Gemini("Gemini", "Запасная цепочка · бесплатный ключ Google"),
+    GigaChat("GigaChat", "Бесплатно и без VPN (Россия) · Сбер"),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
