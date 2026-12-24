@@ -73,22 +73,67 @@ fun SettingsScreen(onBack: () -> Unit) {
         ) {
             LocalModelCard(store)
             PersonalCard(store)
+
             Text(
-                text = "Облачные модели: вставьте бесплатные ключи хотя бы от одного сервиса. " +
-                    "Ключи хранятся только на этом телефоне в зашифрованном виде.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = "Облачные ключи",
+                style = MaterialTheme.typography.titleLarge,
             )
-            ProviderCard("Gemini (Google)", "Ключ: aistudio.google.com, кнопка Get API key.", ModelChoice.Gemini, store)
-            ProviderCard("Groq", "Ключ: console.groq.com, раздел API Keys.", ModelChoice.Groq, store)
-            ProviderCard("OpenRouter", "Ключ: openrouter.ai, раздел Keys. Бесплатные модели помечены :free.", ModelChoice.OpenRouter, store)
             Text(
-                text = "Важно: на бесплатных тарифах сервисы могут использовать ваши запросы " +
-                    "для улучшения своих продуктов. Не отправляйте им личные данные и пароли. " +
-                    "Локальная модель ничего никуда не отправляет.",
+                text = "Без ключей работают команды телефона и локальная модель. " +
+                    "С ключами Нова отвечает умнее и быстрее. Все три ключа бесплатные, нужен только аккаунт. " +
+                    "Ключи хранятся на телефоне в зашифрованном виде и уходят только к Groq / Google / Сбер.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            // Groq — основная
+            ProviderCard(
+                title = "Groq · основная быстрая модель",
+                howTo = """
+1. Откройте https://console.groq.com/keys
+2. Войдите через Google или почту
+3. Нажмите Create API Key и дайте любое имя, например «nova»
+4. Сразу скопируйте ключ: он начинается с gsk_ и больше не покажется
+                """.trimIndent(),
+                choice = ModelChoice.Groq,
+                store = store,
+            )
+
+            // Gemini — запасная
+            ProviderCard(
+                title = "Gemini · запасная цепочка",
+                howTo = """
+1. Откройте https://aistudio.google.com/apikey
+2. Войдите аккаунтом Google
+3. Нажмите Create API key, выберите или создайте проект
+4. Скопируйте ключ: он начинается с AIza
+                """.trimIndent(),
+                choice = ModelChoice.Gemini,
+                store = store,
+            )
+
+            // GigaChat — без VPN
+            ProviderCard(
+                title = "GigaChat · бесплатно и без VPN (Россия)",
+                howTo = """
+1. Откройте https://developers.sber.ru/studio и войдите по Сбер ID
+2. Создайте проект «GigaChat API» и примите соглашение
+3. В проекте откройте «Настройки API» → «Получить ключ» и скопируйте Authorization key
+4. Бесплатно 365 млн токенов на 12 месяцев — на обычные разговоры хватит с запасом
+                """.trimIndent(),
+                choice = ModelChoice.GigaChat,
+                store = store,
+            )
+
+            Text(
+                text = "Куда вставить: выберите модель выше → вставьте ключ → Сохранить. " +
+                    "Можно оставить маршрут «Гибрид» и включить «Использовать ИИ-модель». " +
+                    "Никому ключи не пересылайте. Groq и Gemini в некоторых странах открываются через VPN, " +
+                    "GigaChat в России работает без него.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
             Spacer(Modifier.navigationBarsPadding())
         }
     }
@@ -181,7 +226,12 @@ private fun LocalModelCard(store: SettingsStore) {
 }
 
 @Composable
-private fun ProviderCard(title: String, hint: String, choice: ModelChoice, store: SettingsStore) {
+private fun ProviderCard(
+    title: String,
+    howTo: String,
+    choice: ModelChoice,
+    store: SettingsStore,
+) {
     val initial = remember { store.config(choice) }
     var key by remember { mutableStateOf(initial.key) }
     var model by remember { mutableStateOf(initial.model) }
@@ -197,11 +247,15 @@ private fun ProviderCard(title: String, hint: String, choice: ModelChoice, store
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge)
-            Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                howTo,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it },
-                label = { Text("API-ключ") },
+                label = { Text("API-ключ / Authorization key") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
